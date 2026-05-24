@@ -1,0 +1,84 @@
+version: 2
+
+exposures:
+  - name: executive_revenue_dashboard
+    label: "Executive Revenue Dashboard"
+    type: dashboard
+    maturity: high
+    url: https://bi.company.com/dashboards/exec-revenue
+    description: >
+      Executive-level dashboard showing MRR trends, ARR,
+      net revenue retention, and plan tier breakdown.
+      Refreshed daily at 6am UTC.
+    depends_on:
+      - ref("fct_mrr")
+      - ref("fct_revenue")
+      - ref("dim_customer_cohorts")
+    owner:
+      name: Finance Analytics Team
+      email: finance-analytics@company.com
+
+  - name: product_health_monitor
+    label: "Product Health Monitor"
+    type: dashboard
+    maturity: high
+    url: https://bi.company.com/dashboards/product-health
+    description: >
+      Real-time product health monitoring showing feature usage,
+      error rates, and adoption trends. Used by the product team
+      for daily standups and incident response.
+    depends_on:
+      - ref("fct_feature_usage")
+      - ref("dim_product_health")
+      - ref("int_user_engagement")
+    owner:
+      name: Product Analytics Team
+      email: product-analytics@company.com
+
+  - name: marketing_cohort_analysis
+    label: "Marketing Cohort Analysis"
+    type: dashboard
+    maturity: medium
+    url: https://bi.company.com/dashboards/cohorts
+    description: >
+      Cohort retention curves, customer lifecycle analysis,
+      and value segmentation for marketing strategy.
+    depends_on:
+      - ref("dim_customer_cohorts")
+      - ref("fct_cohort_retention")
+    owner:
+      name: Growth Marketing
+      email: growth@company.com
+
+  - name: churn_prediction_model
+    label: "Churn Prediction ML Model"
+    type: ml
+    maturity: medium
+    url: https://mlflow.company.com/experiments/churn-v2
+    description: >
+      XGBoost model predicting 30-day churn probability.
+      Trained weekly on engagement and revenue features.
+      Predictions feed into the customer success workflow.
+    depends_on:
+      - ref("int_user_engagement")
+      - ref("dim_customer_cohorts")
+      - ref("fct_feature_usage")
+    owner:
+      name: ML Engineering
+      email: ml-eng@company.com
+
+  - name: finance_reporting_pipeline
+    label: "Finance Monthly Close"
+    type: application
+    maturity: high
+    url: https://internal.company.com/finance/close
+    description: >
+      Monthly financial close process consumes revenue data
+      for GAAP reporting, deferred revenue calculations,
+      and investor reporting.
+    depends_on:
+      - ref("fct_revenue")
+      - ref("fct_mrr")
+    owner:
+      name: FP&A Team
+      email: fpa@company.com

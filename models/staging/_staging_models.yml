@@ -1,0 +1,100 @@
+version: 2
+
+models:
+  - name: stg_events
+    description: "Cleaned and validated product usage events"
+    columns:
+      - name: event_id
+        description: "{{ doc(\"event_id\") }}"
+        tests:
+          - unique
+          - not_null
+      - name: user_id
+        description: "User who triggered the event"
+        tests:
+          - not_null
+          - relationships:
+              to: ref("stg_users")
+              field: user_id
+              severity: warn
+      - name: event_type
+        description: "Standardized event type"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["page_view", "click", "form_submit", "feature_use", "api_call", "login", "logout", "signup", "error"]
+              severity: warn
+      - name: event_timestamp
+        description: "When the event occurred (UTC)"
+        tests:
+          - not_null
+
+  - name: stg_users
+    description: "Cleaned user account information with derived fields"
+    columns:
+      - name: user_id
+        description: "Primary key - unique user identifier"
+        tests:
+          - unique
+          - not_null
+      - name: email
+        description: "Lowercase trimmed email address"
+        tests:
+          - unique
+          - not_null
+      - name: plan_tier
+        description: "Standardized plan tier (free, starter, professional, enterprise)"
+        tests:
+          - accepted_values:
+              values: ["free", "starter", "professional", "enterprise", "unknown"]
+
+  - name: stg_subscriptions
+    description: "Subscription records with standardized status and derived duration"
+    columns:
+      - name: subscription_id
+        description: "Primary key - Stripe subscription ID"
+        tests:
+          - unique
+          - not_null
+      - name: status
+        description: "Standardized subscription status"
+        tests:
+          - accepted_values:
+              values: ["active", "trialing", "past_due", "canceled", "unpaid", "unknown"]
+      - name: user_id
+        tests:
+          - not_null
+
+  - name: stg_payments
+    description: "Payment transactions with amount conversion and status standardization"
+    columns:
+      - name: payment_id
+        description: "Primary key - Stripe payment ID"
+        tests:
+          - unique
+          - not_null
+      - name: amount
+        description: "Payment amount in dollars"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100000
+              severity: warn
+      - name: payment_status
+        tests:
+          - accepted_values:
+              values: ["succeeded", "failed", "refunded", "pending", "unknown"]
+
+  - name: stg_plans
+    description: "Subscription plan definitions with pricing tiers"
+    columns:
+      - name: plan_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: monthly_price
+        description: "Monthly price in dollars"
+        tests:
+          - not_null

@@ -1,0 +1,121 @@
+version: 2
+
+sources:
+  - name: raw_saas
+    description: "Raw SaaS application data loaded by ETL pipelines"
+    database: saas_analytics
+    schema: public
+    loader: fivetran
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 12, period: hour}
+      error_after: {count: 24, period: hour}
+
+    tables:
+      - name: events
+        description: "Raw product usage events from Segment"
+        identifier: raw_events
+        loaded_at_field: received_at
+        freshness:
+          warn_after: {count: 1, period: hour}
+          error_after: {count: 6, period: hour}
+        columns:
+          - name: event_id
+            description: "Unique event identifier"
+            tests:
+              - unique
+              - not_null
+          - name: user_id
+            description: "User who triggered the event"
+          - name: event_type
+            description: "Type of event (page_view, click, form_submit, etc.)"
+          - name: event_timestamp
+            description: "When the event occurred (UTC)"
+          - name: properties
+            description: "JSON payload of event properties"
+          - name: received_at
+            description: "When Segment received the event"
+
+      - name: users
+        description: "User account information"
+        identifier: raw_users
+        freshness:
+          warn_after: {count: 6, period: hour}
+          error_after: {count: 24, period: hour}
+        columns:
+          - name: user_id
+            description: "Primary key"
+            tests:
+              - unique
+              - not_null
+          - name: email
+            description: "User email address"
+          - name: created_at
+            description: "Account creation timestamp"
+          - name: updated_at
+            description: "Last profile update timestamp"
+
+      - name: subscriptions
+        description: "Subscription records from Stripe"
+        identifier: raw_subscriptions
+        columns:
+          - name: subscription_id
+            description: "Stripe subscription ID"
+            tests:
+              - unique
+              - not_null
+          - name: user_id
+            description: "FK to users"
+          - name: plan_id
+            description: "FK to plans"
+          - name: status
+            description: "active, canceled, past_due, trialing"
+          - name: started_at
+            description: "Subscription start date"
+          - name: canceled_at
+            description: "Cancellation date (null if active)"
+          - name: current_period_start
+            description: "Current billing period start"
+          - name: current_period_end
+            description: "Current billing period end"
+
+      - name: payments
+        description: "Payment transactions from Stripe"
+        identifier: raw_payments
+        columns:
+          - name: payment_id
+            description: "Stripe payment intent ID"
+            tests:
+              - unique
+              - not_null
+          - name: subscription_id
+            description: "FK to subscriptions"
+          - name: amount_cents
+            description: "Payment amount in cents"
+          - name: currency
+            description: "ISO 4217 currency code"
+          - name: status
+            description: "succeeded, failed, refunded, pending"
+          - name: payment_method
+            description: "card, bank_transfer, etc."
+          - name: created_at
+            description: "Payment timestamp"
+
+      - name: plans
+        description: "Subscription plan definitions"
+        identifier: raw_plans
+        freshness: null
+        columns:
+          - name: plan_id
+            description: "Plan identifier"
+            tests:
+              - unique
+              - not_null
+          - name: plan_name
+            description: "Display name"
+          - name: price_cents
+            description: "Monthly price in cents"
+          - name: billing_interval
+            description: "monthly or annual"
+          - name: features
+            description: "JSON array of included features"

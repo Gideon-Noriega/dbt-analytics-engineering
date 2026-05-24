@@ -1,0 +1,105 @@
+version: 2
+
+metrics:
+  - name: monthly_recurring_revenue
+    label: Monthly Recurring Revenue (MRR)
+    description: "Total monthly recurring revenue from active subscriptions"
+    type: derived
+    type_params:
+      expr: total_mrr
+      metrics:
+        - name: total_mrr
+          offset_window: 1 month
+    model: ref("fct_mrr")
+    timestamp: date_month
+    time_grains: [month, quarter, year]
+    dimensions:
+      - plan_tier
+    filters:
+      - field: total_mrr
+        operator: ">="
+        value: "0"
+    meta:
+      team: finance
+      tier: critical
+
+  - name: revenue
+    label: Total Revenue
+    description: "Sum of all successful payment amounts"
+    type: simple
+    type_params:
+      measure: revenue_amount
+    model: ref("fct_revenue")
+    timestamp: payment_at
+    time_grains: [day, week, month, quarter, year]
+    dimensions:
+      - plan_tier
+      - currency
+      - payment_method
+      - customer_tenure_bucket
+    filters:
+      - field: revenue_amount
+        operator: ">"
+        value: "0"
+
+  - name: active_users
+    label: Active Users
+    description: "Count of distinct users with at least one session"
+    type: simple
+    type_params:
+      measure: user_count
+    model: ref("int_user_engagement")
+    timestamp: last_active_at
+    time_grains: [day, week, month]
+    dimensions:
+      - plan_tier
+      - engagement_tier
+    filters:
+      - field: days_since_last_active
+        operator: "<="
+        value: "30"
+
+  - name: feature_adoption_rate
+    label: Feature Adoption Rate
+    description: "Percentage of active users using a specific feature"
+    type: derived
+    type_params:
+      expr: "feature_users / total_active_users * 100"
+      metrics:
+        - name: feature_users
+        - name: total_active_users
+    time_grains: [week, month]
+    dimensions:
+      - feature_name
+      - plan_tier
+
+  - name: net_revenue_retention
+    label: Net Revenue Retention
+    description: "Revenue retained from existing customers month over month"
+    type: derived
+    type_params:
+      expr: net_revenue_retention_pct
+      metrics:
+        - name: net_revenue_retention_pct
+    model: ref("fct_mrr")
+    timestamp: date_month
+    time_grains: [month, quarter]
+    meta:
+      team: finance
+      tier: critical
+      target: ">= 110%"
+
+  - name: customer_churn_rate
+    label: Customer Churn Rate
+    description: "Percentage of customers who canceled in a given period"
+    type: derived
+    type_params:
+      expr: gross_churn_rate_pct
+      metrics:
+        - name: gross_churn_rate_pct
+    model: ref("fct_mrr")
+    timestamp: date_month
+    time_grains: [month, quarter]
+    meta:
+      team: finance
+      target: "< 5%"

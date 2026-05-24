@@ -1,0 +1,126 @@
+version: 2
+
+models:
+  - name: fct_revenue
+    description: "Revenue fact table - every successful payment with subscription and plan context"
+    access: public
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: revenue_id
+        description: "Surrogate key for the revenue record"
+        data_type: varchar
+        constraints:
+          - type: not_null
+          - type: primary_key
+        tests:
+          - unique
+          - not_null
+      - name: payment_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: user_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: revenue_amount
+        description: "Payment amount in dollars"
+        data_type: numeric
+        constraints:
+          - type: not_null
+          - type: check
+            expression: "revenue_amount >= 0"
+      - name: currency
+        data_type: varchar
+      - name: plan_tier
+        data_type: varchar
+      - name: payment_at
+        data_type: timestamp
+        constraints:
+          - type: not_null
+      - name: payment_month
+        data_type: timestamp
+      - name: payment_quarter
+        data_type: timestamp
+      - name: subscription_id
+        data_type: varchar
+      - name: plan_id
+        data_type: varchar
+      - name: plan_name
+        data_type: varchar
+      - name: billing_interval
+        data_type: varchar
+      - name: company_name
+        data_type: varchar
+      - name: user_plan_tier
+        data_type: varchar
+      - name: subscription_started_at
+        data_type: timestamp
+      - name: subscription_duration_days
+        data_type: integer
+      - name: customer_tenure_bucket
+        data_type: varchar
+      - name: payment_year
+        data_type: integer
+      - name: payment_month_num
+        data_type: integer
+      - name: payment_day_of_week
+        data_type: integer
+      - name: payment_method
+        data_type: varchar
+      - name: _dbt_loaded_at
+        data_type: timestamp
+
+  - name: fct_mrr
+    description: "Monthly recurring revenue with growth metrics and retention rates"
+    access: public
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: date_month
+        data_type: timestamp
+        constraints:
+          - type: not_null
+          - type: primary_key
+        tests:
+          - unique
+          - not_null
+      - name: total_mrr
+        data_type: numeric
+        constraints:
+          - type: not_null
+      - name: total_arr
+        data_type: numeric
+      - name: active_subscribers
+        data_type: integer
+      - name: active_subscriptions
+        data_type: integer
+      - name: new_mrr
+        data_type: numeric
+      - name: churned_mrr
+        data_type: numeric
+      - name: existing_mrr
+        data_type: numeric
+      - name: enterprise_mrr
+        data_type: numeric
+      - name: professional_mrr
+        data_type: numeric
+      - name: starter_mrr
+        data_type: numeric
+      - name: mrr_change
+        data_type: numeric
+      - name: mrr_growth_pct
+        data_type: numeric
+      - name: net_revenue_retention_pct
+        data_type: numeric
+      - name: cumulative_revenue
+        data_type: numeric
+      - name: mrr_3mo_avg
+        data_type: numeric
+      - name: gross_churn_rate_pct
+        data_type: numeric
+      - name: _dbt_loaded_at
+        data_type: timestamp

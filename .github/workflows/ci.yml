@@ -1,0 +1,117 @@
+name: dbt CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+env:
+  DBT_TARGET: ci
+  DBT_HOST: localhost
+  DBT_PORT: 5432
+  DBT_USER: dbt_user
+  DBT_PASSWORD: dbt_password
+  DBT_DBNAME: saas_analytics
+  DBT_SCHEMA: ci_analytics
+
+jobs:
+  dbt-build:
+    name: dbt Build & Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: dbt_user
+          POSTGRES_PASSWORD: dbt_password
+          POSTGRES_DB: saas_analytics
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install dbt-postgres==1.7.0 sqlfluff
+
+      - name: Install dbt packages
+        run: dbt deps
+
+      - name: Seed database
+        run: |
+          python scripts/seed_database.py
+          dbt seed
+
+      - name: Check source freshness
+        run: dbt source freshness
+        continue-on-error: true
+
+      - name: dbt build (run + test)
+        run: dbt build --full-refresh
+
+      - name: Run unit tests
+        run: dbt test --select test_type:unit
+
+      - name: SQL lint check
+        run: sqlfluff lint models/ --dialect postgres
+        continue-on-error: true
+
+      - name: Generate docs
+        run: dbt docs generate
+
+      - name: Upload docs artifact
+        if: github.event_name == push && github.ref == refs/heads/main
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-docs
+          path: target/
+
+  deploy:
+    name: Deploy to Production
+    needs: dbt-build
+    if: github.event_name == push && github.ref == refs/heads/main
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dbt
+        run: pip install dbt-postgres==1.7.0
+
+      - name: Install packages
+        run: dbt deps
+
+      - name: Run dbt in production
+        env:
+          DBT_TARGET: prod
+          DBT_PROD_HOST: ${{ secrets.PROD_DB_HOST }}
+          DBT_PROD_USER: ${{ secrets.PROD_DB_USER }}
+          DBT_PROD_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+          DBT_PROD_DBNAME: ${{ secrets.PROD_DB_NAME }}
+        run: |
+          dbt seed --target prod
+          dbt snapshot --target prod
+          dbt run --target prod
+          dbt test --target prod

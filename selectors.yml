@@ -1,0 +1,33 @@
+selectors:
+  - name: daily_run
+    description: "All models that should run on the daily schedule"
+    definition:
+      union:
+        - method: tag
+          value: daily
+        - method: tag
+          value: critical
+
+  - name: hourly_run
+    description: "High-frequency models (events, feature usage)"
+    definition:
+      method: tag
+      value: hourly
+
+  - name: finance_pipeline
+    description: "Complete finance pipeline with upstream dependencies"
+    definition:
+      union:
+        - method: tag
+          value: finance
+        - method: path
+          value: models/marts/finance
+
+  - name: ci_build
+    description: "Models to build in CI (excludes heavy incremental)"
+    definition:
+      exclude:
+        - method: fqn
+          value: "*"
+        - method: config.materialized
+          value: incremental

@@ -1,0 +1,43 @@
+saas_analytics:
+  target: "{{ env_var(\"DBT_TARGET\", \"dev\") }}"
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var(\"DBT_HOST\", \"localhost\") }}"
+      port: "{{ env_var(\"DBT_PORT\", \"5432\") | int }}"
+      user: "{{ env_var(\"DBT_USER\", \"dbt_user\") }}"
+      password: "{{ env_var(\"DBT_PASSWORD\", \"dbt_password\") }}"
+      dbname: "{{ env_var(\"DBT_DBNAME\", \"saas_analytics\") }}"
+      schema: "{{ env_var(\"DBT_SCHEMA\", \"analytics\") }}"
+      threads: 4
+      keepalives_idle: 0
+      connect_timeout: 10
+      search_path: "public,analytics"
+      sslmode: prefer
+
+    staging:
+      type: postgres
+      host: "{{ env_var(\"DBT_STAGING_HOST\") }}"
+      port: "{{ env_var(\"DBT_STAGING_PORT\", \"5432\") | int }}"
+      user: "{{ env_var(\"DBT_STAGING_USER\") }}"
+      password: "{{ env_var(\"DBT_STAGING_PASSWORD\") }}"
+      dbname: "{{ env_var(\"DBT_STAGING_DBNAME\", \"saas_analytics_staging\") }}"
+      schema: analytics
+      threads: 8
+      keepalives_idle: 0
+      connect_timeout: 10
+      sslmode: require
+
+    prod:
+      type: postgres
+      host: "{{ env_var(\"DBT_PROD_HOST\") }}"
+      port: "{{ env_var(\"DBT_PROD_PORT\", \"5432\") | int }}"
+      user: "{{ env_var(\"DBT_PROD_USER\") }}"
+      password: "{{ env_var(\"DBT_PROD_PASSWORD\") }}"
+      dbname: "{{ env_var(\"DBT_PROD_DBNAME\", \"saas_analytics\") }}"
+      schema: analytics
+      threads: 16
+      keepalives_idle: 0
+      connect_timeout: 10
+      sslmode: require
+      retries: 3

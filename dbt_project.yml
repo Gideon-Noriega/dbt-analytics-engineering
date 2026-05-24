@@ -1,0 +1,82 @@
+name: saas_analytics
+version: "1.0.0"
+config-version: 2
+
+profile: saas_analytics
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+docs-paths: ["docs"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  start_date: "2022-01-01"
+  default_currency: "USD"
+  churn_threshold_days: 30
+
+models:
+  saas_analytics:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: ["staging", "daily"]
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+      +tags: ["intermediate", "daily"]
+    marts:
+      +materialized: table
+      +tags: ["marts"]
+      finance:
+        +schema: finance
+        +tags: ["finance", "daily"]
+        +grants:
+          select: ["analytics_reader", "finance_team"]
+      marketing:
+        +schema: marketing
+        +tags: ["marketing", "daily"]
+        +grants:
+          select: ["analytics_reader", "marketing_team"]
+      product:
+        +schema: product
+        +tags: ["product", "hourly"]
+        +grants:
+          select: ["analytics_reader", "product_team"]
+
+seeds:
+  saas_analytics:
+    +schema: seeds
+    +tags: ["seeds"]
+    plan_features:
+      +column_types:
+        plan_id: varchar(50)
+        feature_name: varchar(100)
+
+snapshots:
+  saas_analytics:
+    +tags: ["snapshots", "daily"]
+
+on-run-start:
+  - "{{ log_run_start() }}"
+  - "create schema if not exists {{ target.schema }}_staging"
+  - "create schema if not exists {{ target.schema }}_intermediate"
+  - "create schema if not exists {{ target.schema }}_finance"
+  - "create schema if not exists {{ target.schema }}_marketing"
+  - "create schema if not exists {{ target.schema }}_product"
+
+on-run-end:
+  - "{{ log_run_end() }}"
+  - "{{ grant_select_on_schemas(schemas) }}"
+
+dispatch:
+  - macro_namespace: dbt
+    search_order: ["saas_analytics", "dbt"]

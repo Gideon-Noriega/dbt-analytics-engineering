@@ -1,0 +1,29 @@
+version: 2
+
+seeds:
+  - name: plan_features
+    description: "Reference data mapping plans to their included features"
+    config:
+      tags: ["seeds", "reference"]
+    columns:
+      - name: plan_id
+        description: "FK to plans table"
+        tests:
+          - not_null
+      - name: feature_name
+        description: "Name of the feature"
+        tests:
+          - not_null
+      - name: is_premium
+        description: "Whether this is a premium-tier feature"
+
+  - name: country_codes
+    description: "ISO country codes with region mapping for geographic analysis"
+    config:
+      tags: ["seeds", "reference"]
+    columns:
+      - name: country_code
+        description: "ISO 3166-1 alpha-2 country code"
+        tests:
+          - unique
+          - not_null
